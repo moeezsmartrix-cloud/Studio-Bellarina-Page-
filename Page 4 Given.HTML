@@ -1,0 +1,735 @@
+Here’s a complete, single-file HTML page that recreates the neon timetable with clickable classes and dark, in-page popups. Just copy it into an `.html` file and open it in your browser.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Studio Dallerina — Weekly Timetable</title>
+
+  <!-- Bootstrap 5, jQuery, Fonts, Icons, Animations -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/hover.css/2.3.2/css/hover-min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Montserrat:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root{
+      --bg:#050505;
+      --panel:#0a0a0a;
+      --grid:#101015;
+      --neon-cyan:#42e9ff;
+      --neon-pink:#ff3fb2;
+      --neon-violet:#b978ff;
+      --neon-green:#50f9a6;
+      --neon-yellow:#ffe26b;
+      --muted:#8ea0b3;
+      --tube-w:220px;
+    }
+    html,body{background:#000;color:#fff;font-family:Montserrat,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    .wrap{min-height:100vh;background:
+      radial-gradient(1200px 600px at 50% -10%, rgba(255,63,178,.08), transparent 60%),
+      radial-gradient(1000px 800px at -10% 110%, rgba(66,233,255,.06), transparent 60%),
+      radial-gradient(1000px 800px at 110% 110%, rgba(185,120,255,.06), transparent 60%),
+      var(--bg);
+      padding-bottom: 80px;
+    }
+
+    /* Header */
+    .hero{
+      background:linear-gradient(180deg,#c50d35 0%, #9b0c2a 60%, #6e0c21 100%);
+      border-bottom:1px solid rgba(255,255,255,.08);
+      box-shadow:0 20px 40px rgba(0,0,0,.5), 0 0 80px rgba(255,74,137,.35) inset;
+    }
+    .brand{
+      font-family:Audiowide,Montserrat,sans-serif;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      font-size: clamp(22px, 4.2vw, 44px);
+      color:#fff;
+      text-shadow:
+        0 0 2px #fff,
+        0 0 8px rgba(255,255,255,.6),
+        0 0 18px rgba(255,90,150,.9),
+        0 0 36px rgba(255,90,150,.75);
+    }
+    .headline-small{
+      color:#ffe6ef;
+      opacity:.9;
+      letter-spacing:.12em;
+      font-weight:600;
+      text-transform:uppercase;
+      font-size: .95rem;
+    }
+
+    .section-title{
+      font-family:Audiowide,Montserrat,sans-serif;
+      letter-spacing:.35em;
+      text-transform:uppercase;
+      font-size: clamp(16px, 3vw, 28px);
+      color:#d9f8ff;
+      text-shadow:
+        0 0 6px #fff,
+        0 0 16px rgba(66,233,255,.8),
+        0 0 36px rgba(66,233,255,.55);
+    }
+
+    /* Grid */
+    .timetable{
+      border-radius:18px;
+      overflow:hidden;
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.06) inset,
+        0 24px 60px rgba(0,0,0,.65);
+    }
+    .grid-head, .grid-row{
+      display:grid;
+      grid-template-columns: var(--tube-w) repeat(5, 1fr);
+    }
+    .grid-head{
+      background:linear-gradient(180deg,#0d0d11 0%, #0a0a0d 100%);
+      border-bottom:1px solid rgba(255,255,255,.06);
+    }
+    .grid-head div{
+      padding:16px 14px;
+      font-weight:700;
+      text-transform:uppercase;
+      letter-spacing:.18em;
+      font-size:.9rem;
+      color:#cdefff;
+      text-shadow:0 0 10px rgba(66,233,255,.45);
+    }
+    .grid-head .time-col{
+      color:#ffe6f7;
+      text-shadow:0 0 12px rgba(255,63,178,.65);
+    }
+
+    .grid-row:nth-child(odd){ background: rgba(255,255,255,.02); }
+    .grid-row:nth-child(even){ background: rgba(255,255,255,.01); }
+    .grid-row > div{
+      border-right:1px solid rgba(255,255,255,.06);
+      min-height:82px;
+      padding:14px;
+      display:flex;align-items:center;justify-content:center;
+      position:relative;
+    }
+    .grid-row > div:last-child{ border-right:0; }
+
+    /* Tube label cell */
+    .time-col{
+      justify-content:flex-start;
+      padding:0 10px;
+      background: #000;
+    }
+    .time-col .tube{
+      display:block;
+      width: 100%;
+      max-width: 210px;
+      filter: drop-shadow(0 0 12px rgba(255,63,178,.55))
+              drop-shadow(0 0 28px rgba(255,63,178,.35));
+    }
+
+    /* Class pills */
+    .class-pill{
+      --glow: rgba(66,233,255,.6);
+      --txt: #e8fbff;
+      font-weight:700;
+      letter-spacing:.05em;
+      text-transform:none;
+      text-align:center;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:10px 14px;
+      border-radius:14px;
+      text-decoration:none;
+      color:var(--txt);
+      background: radial-gradient(120% 120% at 20% 20%, rgba(255,255,255,.09), rgba(255,255,255,.04)),
+                  linear-gradient(90deg, rgba(66,233,255,.18), rgba(185,120,255,.18));
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.08) inset,
+        0 0 18px var(--glow),
+        0 10px 24px rgba(0,0,0,.45);
+      text-shadow: 0 0 8px var(--glow);
+      transition: transform .2s ease, box-shadow .25s ease, filter .25s ease;
+      backdrop-filter: blur(2px);
+      cursor:pointer;
+      white-space:nowrap;
+    }
+    .class-pill.neon-pink{ --glow: rgba(255,63,178,.75); --txt:#ffe6f7; }
+    .class-pill.neon-green{ --glow: rgba(80,249,166,.8); --txt:#eafff6; }
+    .class-pill.neon-yellow{ --glow: rgba(255,226,107,.9); --txt:#fffceb; }
+    .class-pill.neon-violet{ --glow: rgba(185,120,255,.85); --txt:#f6ebff; }
+
+    .class-pill:hover, .class-pill:focus{
+      transform: translateY(-2px) scale(1.02);
+      filter: brightness(1.12);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.12) inset,
+        0 0 28px var(--glow),
+        0 18px 32px rgba(0,0,0,.55);
+      outline:none;
+    }
+
+    /* Modal */
+    .modal-backdrop.show{ background: rgba(0,0,0,.92); }
+    .modal-content{
+      background:#0a0a0a;
+      border:1px solid rgba(255,0,60,.5);
+      box-shadow: 0 0 22px rgba(255,0,76,.55), 0 0 80px rgba(255,0,76,.25);
+      border-radius:14px;
+      color:#fefefe;
+    }
+    .modal-header{
+      border-bottom:1px solid rgba(255,0,60,.35);
+      background:linear-gradient(180deg, rgba(255,0,76,.15), rgba(255,0,76,.05));
+    }
+    .modal-title{
+      font-family:Audiowide,Montserrat,sans-serif;
+      letter-spacing:.18em;
+      text-transform:uppercase;
+      color:#ff507f;
+      text-shadow:0 0 8px rgba(255,0,76,.75);
+      font-size:1.05rem;
+    }
+    .modal-body{
+      text-align:center;
+      padding:1.75rem 1.25rem 2rem;
+    }
+    .desc-lead{
+      color:#ff667f;
+      font-weight:700;
+      letter-spacing:.08em;
+      margin-bottom:.35rem;
+      text-transform:uppercase;
+    }
+    .desc-text{
+      color:#e6e6e6;
+      max-width:560px;
+      margin:0 auto;
+      line-height:1.7;
+    }
+
+    /* Responsive tweaks */
+    @media (max-width: 992px){
+      :root{ --tube-w:170px; }
+      .grid-row > div{ min-height:92px; padding:10px; }
+      .class-pill{ font-size:.95rem; }
+    }
+    @media (max-width: 768px){
+      :root{ --tube-w:140px; }
+      .grid-head div{ font-size:.8rem; letter-spacing:.12em; }
+      .class-pill{ font-size:.9rem; padding:10px 12px; }
+    }
+    @media (max-width: 576px){
+      :root{ --tube-w:120px; }
+      .class-pill{ font-size:.85rem; padding:8px 10px; border-radius:12px; }
+      .grid-row > div{ min-height:84px; }
+    }
+
+    /* Utility color suggestions per row for variety */
+    .r1 a{ }               /* default cyan glow */
+    .r2 a.neon-green{ }
+    .r3 a.neon-violet{ }
+    .r4 a.neon-violet{ }
+    .r5 a.neon-pink{ }
+    .r6 a.neon-yellow{ }
+    .r7 a{ }               /* default */
+    .r8 a.neon-green{ }
+    .r9 a.neon-pink{ }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header / Banner -->
+  <header class="hero py-4 py-sm-5">
+    <div class="container">
+      <div class="d-flex flex-column flex-sm-row align-items-sm-end align-items-start justify-content-between gap-2">
+        <div>
+          <div class="headline-small">Welcome to</div>
+          <div class="brand">Studio Dallerina</div>
+        </div>
+        <div class="text-end d-none d-sm-block">
+          <i class="fa-regular fa-calendar-check me-2"></i>
+          <span class="section-title">Weekly Timetable</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container mt-4">
+
+    <!-- Column headers -->
+    <div class="timetable">
+      <div class="grid-head">
+        <div class="time-col ps-3">Weekly&nbsp;Timetable</div>
+        <div class="text-center">Mon</div>
+        <div class="text-center">Tue</div>
+        <div class="text-center">Wed</div>
+        <div class="text-center">Thu</div>
+        <div class="text-center">Fri</div>
+      </div>
+
+      <!-- Row 1: Wake Up @ 9:30 -->
+      <div class="grid-row r1">
+        <div class="time-col">
+          <img class="tube" alt="Wake Up @9:30" src="https://i.postimg.cc/c1PFZgmy/Wake-Up-9-30.png">
+        </div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-Pilates">Pilates</a></div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-Yoga">Yoga</a></div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-Pilates">Pilates</a></div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-Yoga">Yoga</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-Rent">Rent The Studio</a></div>
+      </div>
+
+      <!-- Row 2: Wake Up @ 10:30 -->
+      <div class="grid-row r2">
+        <div class="time-col">
+          <img class="tube" alt="Wake Up @10:30" src="https://i.postimg.cc/R0PTYNFY/Wake-Up-10-30.png">
+        </div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-HealthyBack">Healthy back</a></div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-Stretching">Stretching</a></div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-HealthyBack">Healthy back</a></div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-Stretching">Stretching</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-Rent">Rent The Studio</a></div>
+      </div>
+
+      <!-- Row 3: Kids @ 2:30 -->
+      <div class="grid-row r3">
+        <div class="time-col">
+          <img class="tube" alt="Kids @2:30" src="https://i.postimg.cc/pLbzcKBr/Kids-2-30.png">
+        </div>
+        <div><a class="class-pill neon-violet" data-bs-toggle="modal" data-bs-target="#m-Folklor">Folklor</a></div>
+        <div><a class="class-pill neon-violet" data-bs-toggle="modal" data-bs-target="#m-Ballet">Ballet</a></div>
+        <div><a class="class-pill neon-violet" data-bs-toggle="modal" data-bs-target="#m-Folklor">Folklor</a></div>
+        <div><a class="class-pill neon-violet" data-bs-toggle="modal" data-bs-target="#m-Ballet">Ballet</a></div>
+        <div><a class="class-pill neon-yellow" data-bs-toggle="modal" data-bs-target="#m-DanceBarbie">Dance with Barbie</a></div>
+      </div>
+
+      <!-- Row 4: Kids @ 3:15 -->
+      <div class="grid-row r4">
+        <div class="time-col">
+          <img class="tube" alt="Kids @3:15" src="https://i.postimg.cc/cJdY0Z2N/Kids-3-15.png">
+        </div>
+        <div><a class="class-pill neon-violet" data-bs-toggle="modal" data-bs-target="#m-Folklor">Folklor</a></div>
+        <div><a class="class-pill neon-violet" data-bs-toggle="modal" data-bs-target="#m-Ballet">Ballet</a></div>
+        <div><a class="class-pill neon-violet" data-bs-toggle="modal" data-bs-target="#m-Folklor">Folklor</a></div>
+        <div><a class="class-pill neon-violet" data-bs-toggle="modal" data-bs-target="#m-Ballet">Ballet</a></div>
+        <div><a class="class-pill neon-yellow" data-bs-toggle="modal" data-bs-target="#m-DanceBarbie">Dance with Barbie</a></div>
+      </div>
+
+      <!-- Row 5: Add-ons @ 5 -->
+      <div class="grid-row r5">
+        <div class="time-col">
+          <img class="tube" alt="Add-ons @5" src="https://i.postimg.cc/VNHymsvS/Add-ons-5.png">
+        </div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-Folklor">Folklor</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-Klasicni">Klasični Plesovi</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-Folklor">Folklor</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-Klasicni">Klasični Plesovi</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-Orijentalni">Orijentalni Ples</a></div>
+      </div>
+
+      <!-- Row 6: Technique @ 6 -->
+      <div class="grid-row r6">
+        <div class="time-col">
+          <img class="tube" alt="Technique @6" src="https://i.postimg.cc/MTTQf5zP/Technique-6.png">
+        </div>
+        <div><a class="class-pill neon-yellow" data-bs-toggle="modal" data-bs-target="#m-Stretching">Stretching</a></div>
+        <div><a class="class-pill neon-yellow" data-bs-toggle="modal" data-bs-target="#m-Contemporary">Contemporary</a></div>
+        <div><a class="class-pill neon-yellow" data-bs-toggle="modal" data-bs-target="#m-JumpsTurns">Jumps &amp; Turns</a></div>
+        <div><a class="class-pill neon-yellow" data-bs-toggle="modal" data-bs-target="#m-ElementsAkro">Elementi Akrobatike</a></div>
+        <div><a class="class-pill neon-yellow" data-bs-toggle="modal" data-bs-target="#m-LiftsPartnering">Lifts &amp; Partnering</a></div>
+      </div>
+
+      <!-- Row 7: Dallerina @ 7 -->
+      <div class="grid-row r7">
+        <div class="time-col">
+          <img class="tube" alt="Dallerina @7" src="https://i.postimg.cc/nzRq35df/Dallerina-7.png">
+        </div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-MTV">MTV dance</a></div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-MTV">MTV dance</a></div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-MTV">MTV dance</a></div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-MTV">MTV dance</a></div>
+        <div><a class="class-pill" data-bs-toggle="modal" data-bs-target="#m-MTV">MTV dance</a></div>
+      </div>
+
+      <!-- Row 8: Add-ons @ 8 -->
+      <div class="grid-row r8">
+        <div class="time-col">
+          <img class="tube" alt="Add-ons @8" src="https://i.postimg.cc/ncM3fK71/Add-ons-8.png">
+        </div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-Zumba">Zumba</a></div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-LatinoReg">Latino (Reggaeton)</a></div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-LatinoBoo">Latino (Boogaloo)</a></div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-Zumba">Zumba</a></div>
+        <div><a class="class-pill neon-green" data-bs-toggle="modal" data-bs-target="#m-LatinoSal">Latino (Salsa)</a></div>
+      </div>
+
+      <!-- Row 9: Add-ons @ 9 -->
+      <div class="grid-row r9">
+        <div class="time-col">
+          <img class="tube" alt="Add-ons @9" src="https://i.postimg.cc/VvhBkTMW/Add-ons-9.png">
+        </div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-Heels">Heels</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-HipHop">Hip Hop</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-PopFusion">Pop Fusion</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-HipHop">Hip Hop</a></div>
+        <div><a class="class-pill neon-pink" data-bs-toggle="modal" data-bs-target="#m-FrameUp">Frame Up</a></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer note -->
+  <footer class="container text-center mt-4 text-muted" style="letter-spacing:.08em">
+    <small>Click any class to view details</small>
+  </footer>
+</div>
+
+<!-- ===== Modals (one per unique class) ===== -->
+<!-- Template: black and red theme, centered text, with "Description:" then lorem ipsum -->
+<div id="modal-bank">
+  <!-- Helper to generate a single modal -->
+  <!-- Pilates -->
+  <div class="modal fade" id="m-Pilates" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Pilates</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="desc-lead">Description:</div>
+          <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer posuere, mi a pellentesque placerat, mauris dolor tristique mi, in pulvinar urna nunc ut risus.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Yoga -->
+  <div class="modal fade" id="m-Yoga" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Yoga</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc luctus velit sed volutpat mattis. Curabitur quis sem vitae nunc bibendum ullamcorper.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Rent The Studio -->
+  <div class="modal fade" id="m-Rent" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Rent The Studio</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Maecenas ut viverra ligula. Vivamus ac augue id lacus cursus condimentum in in orci.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Healthy back -->
+  <div class="modal fade" id="m-HealthyBack" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Healthy back</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Fusce vitae orci feugiat, placerat lorem at, sodales risus. In eget laoreet nibh.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Stretching -->
+  <div class="modal fade" id="m-Stretching" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Stretching</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed efficitur, augue non porta varius, urna orci feugiat nibh, a aliquam felis arcu vitae massa.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Folklor -->
+  <div class="modal fade" id="m-Folklor" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Folklor</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi in arcu ut velit suscipit consequat. Nunc congue, libero at gravida iaculis, enim nibh fermentum arcu.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Ballet -->
+  <div class="modal fade" id="m-Ballet" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Ballet</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer laoreet leo lorem, sit amet varius lorem cursus sit amet. Pellentesque habitant morbi tristique.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Dance with Barbie -->
+  <div class="modal fade" id="m-DanceBarbie" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Dance with Barbie</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Duis lacinia, tortor sed condimentum placerat, arcu arcu vehicula dolor, quis varius lorem lectus ut risus.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Klasični Plesovi -->
+  <div class="modal fade" id="m-Klasicni" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Klasični Plesovi</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nam sagittis, ligula id porta pulvinar, enim elit faucibus arcu, sed tempor orci eros sed erat.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Orijentalni Ples -->
+  <div class="modal fade" id="m-Orijentalni" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Orijentalni Ples</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Integer aliquet consequat massa, nec rutrum magna posuere eget. Duis nec mi sit amet orci gravida.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Contemporary -->
+  <div class="modal fade" id="m-Contemporary" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Contemporary</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum venenatis, libero ac dapibus suscipit, nibh lorem lobortis augue, in rutrum eros eros non arcu.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Jumps & Turns -->
+  <div class="modal fade" id="m-JumpsTurns" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Jumps &amp; Turns</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Cras aliquet ut arcu vel luctus. Sed vitae nisl dictum, gravida quam id, feugiat magna.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Elementi Akrobatike -->
+  <div class="modal fade" id="m-ElementsAkro" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Elementi Akrobatike</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Etiam non iaculis sem. Quisque nec congue dui. Integer vehicula consequat urna sit amet suscipit.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Lifts & Partnering -->
+  <div class="modal fade" id="m-LiftsPartnering" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Lifts &amp; Partnering</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Pellentesque id turpis ultricies, euismod mi quis, aliquam nibh. Integer fermentum a lorem nec blandit.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- MTV dance -->
+  <div class="modal fade" id="m-MTV" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>MTV dance</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Mauris vitae sapien nec nisi posuere varius. Suspendisse potenti. Donec commodo nisl a ex dictum feugiat.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Zumba -->
+  <div class="modal fade" id="m-Zumba" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Zumba</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Phasellus et libero nec turpis fermentum lacinia. Integer blandit mattis nulla, id bibendum sem.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Latino (Reggaeton) -->
+  <div class="modal fade" id="m-LatinoReg" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Latino (Reggaeton)</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia curae.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Latino (Boogaloo) -->
+  <div class="modal fade" id="m-LatinoBoo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Latino (Boogaloo)</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi sit amet posuere metus. Sed finibus semper sem, ut posuere lorem mollis ut.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Latino (Salsa) -->
+  <div class="modal fade" id="m-LatinoSal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Latino (Salsa)</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Aenean eu volutpat enim. Aliquam vitae nisl vitae mi condimentum mattis eget a dui.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Heels -->
+  <div class="modal fade" id="m-Heels" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Heels</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Cras commodo convallis lacus, eu volutpat lacus facilisis vitae. Integer feugiat risus a quam euismod, at iaculis nunc volutpat.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Hip Hop -->
+  <div class="modal fade" id="m-HipHop" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Hip Hop</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed pretium, lorem non ultrices gravida, lorem magna varius ligula, quis suscipit ante nibh sit amet eros.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Pop Fusion -->
+  <div class="modal fade" id="m-PopFusion" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Pop Fusion</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nullam congue rhoncus lorem, sit amet hendrerit libero ultrices in. Nunc sed sem purus.</p>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- Frame Up -->
+  <div class="modal fade" id="m-FrameUp" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-book me-2"></i>Frame Up</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="desc-lead">Description:</div>
+        <p class="desc-text">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ut id neque laoreet, dignissim quam vel, sagittis mauris. Integer id malesuada mi.</p>
+      </div>
+    </div></div>
+  </div>
+</div>
+
+<script>
+  // Optional: tiny helper to add entrance animation on open
+  $(document).on('show.bs.modal', '.modal', function () {
+    const $dlg = $(this).find('.modal-dialog');
+    $dlg.removeClass('animate__animated animate__zoomIn');
+    void this.offsetWidth; // reflow
+    $dlg.addClass('animate__animated animate__zoomIn');
+  });
+</script>
+</body>
+</html>
+```
